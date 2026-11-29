@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using TwinCourse.Contracts;
 using TwinCourse.Monolith.Data;
 using TwinCourse.Monolith.Modules.Catalog;
+using TwinCourse.Monolith.Modules.Enrollment;
 using TwinCourse.Monolith.Modules.Wallet;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -13,6 +14,8 @@ builder.AddNpgsqlDbContext<MonolithDbContext>("twincourse",
 
 builder.Services.AddProblemDetails();
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddCatalogModule();
+builder.Services.AddWalletModule();
 
 var app = builder.Build();
 
@@ -28,5 +31,6 @@ app.MapDefaultEndpoints();
 app.MapGet("/", () => new ServiceInfoResponse("twincourse", "monolith"));
 app.MapCatalogModule();
 app.MapWalletModule();
+app.MapEnrollmentModule();
 
 app.Run();

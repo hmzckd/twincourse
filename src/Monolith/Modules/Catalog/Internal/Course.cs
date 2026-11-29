@@ -6,7 +6,7 @@ internal sealed class Course
     public required string Title { get; init; }
     public int PriceCredits { get; init; }
     public int Capacity { get; init; }
-    public int SeatsTaken { get; set; }
+    public int SeatsTaken { get; init; }
     public DateTimeOffset CreatedAt { get; init; }
 
     public int SeatsLeft => Capacity - SeatsTaken;

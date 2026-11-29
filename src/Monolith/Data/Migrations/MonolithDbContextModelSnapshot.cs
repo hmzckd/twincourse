@@ -60,6 +60,55 @@ namespace TwinCourse.Monolith.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("TwinCourse.Monolith.Modules.Enrollment.Internal.Enrollment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("course_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("PriceCredits")
+                        .HasColumnType("integer")
+                        .HasColumnName("price_credits");
+
+                    b.Property<string>("RejectReason")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("reject_reason");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("student_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_enrollments");
+
+                    b.HasIndex("StudentId", "CourseId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_enrollments_active_student_course")
+                        .HasFilter("status IN ('Pending', 'Confirmed')");
+
+                    b.ToTable("enrollments", "enrollment");
+                });
+
             modelBuilder.Entity("TwinCourse.Monolith.Modules.Wallet.Internal.WalletAccount", b =>
                 {
                     b.Property<Guid>("StudentId")

@@ -34,6 +34,49 @@ public static class Api
     public static async Task<WalletResponse> GetWalletAsync(this HttpClient client, Guid studentId) =>
         (await client.GetFromJsonAsync<WalletResponse>($"/api/students/{studentId}/wallet", Json, Ct))!;
 
+    public static async Task<EnrollmentResponse> EnrollAsync(this HttpClient client, Guid studentId, Guid courseId)
+    {
+        var response = await client.PostAsJsonAsync("/api/enrollments", new EnrollRequest(studentId, courseId), Json, Ct);
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+
+        return (await response.Content.ReadFromJsonAsync<EnrollmentResponse>(Json, Ct))!;
+    }
+
+    public static async Task<EnrollmentResponse> GetEnrollmentAsync(this HttpClient client, Guid id) =>
+        (await client.GetFromJsonAsync<EnrollmentResponse>($"/api/enrollments/{id}", Json, Ct))!;
+
+    public static async Task<EnrollmentResponse> WaitUntilFinalAsync(this HttpClient client, Guid enrollmentId)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        timeout.CancelAfter(TimeSpan.FromSeconds(30));
+
+        while (true)
+        {
+            var enrollment = (await client.GetFromJsonAsync<EnrollmentResponse>($"/api/enrollments/{enrollmentId}", Json, timeout.Token))!;
+            if (enrollment.Status != EnrollmentStatus.Pending)
+            {
+                return enrollment;
+            }
+
+            await Task.Delay(50, timeout.Token);
+        }
+    }
+
+    public static async Task<EnrollmentResponse> EnrollAndWaitAsync(this HttpClient client, Guid studentId, Guid courseId)
+    {
+        var accepted = await client.EnrollAsync(studentId, courseId);
+
+        return await client.WaitUntilFinalAsync(accepted.Id);
+    }
+
+    public static async Task<Guid> StudentWithCreditsAsync(this HttpClient client, long credits)
+    {
+        var studentId = Guid.NewGuid();
+        await client.TopUpAsync(studentId, credits);
+
+        return studentId;
+    }
+
     public static async Task<JsonElement> ReadProblemAsync(this HttpResponseMessage response)
     {
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
