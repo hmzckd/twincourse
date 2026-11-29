@@ -14,3 +14,5 @@
 | **AppHost** | The .NET Aspire project that starts an architecture and everything it needs (databases, broker) with one command. |
 | **Gateway** | The single entry point of the microservice version (YARP). It forwards each request to the service that owns it, so clients see one address, just like with the monolith. |
 | **Database per service** | Each microservice owns one database and is the only one that gets its connection string. Another service that needs the data has to ask for it or keep its own copy. |
+| **Outbox** | Messages are written into the same database transaction as the data change, and sent to RabbitMQ only after the commit. Either both happen or neither does. Wolverine provides it. |
+| **Course copy** | The enrollment service's own table of course id, title and price, filled from `CourseCreated` messages (ADR 0003). |

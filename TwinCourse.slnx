@@ -25,6 +25,9 @@
   <Folder Name="/src/Services/Gateway/">
     <Project Path="src/Services/Gateway/TwinCourse.Gateway.csproj" />
   </Folder>
+  <Folder Name="/src/Services/Messaging/">
+    <Project Path="src/Services/Messaging/TwinCourse.Messaging.csproj" />
+  </Folder>
   <Folder Name="/src/Services/Notification/">
     <Project Path="src/Services/Notification/TwinCourse.Notification.csproj" />
   </Folder>
@@ -37,5 +40,8 @@
   </Folder>
   <Folder Name="/tests/Monolith.Tests/">
     <Project Path="tests/Monolith.Tests/TwinCourse.Monolith.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Services.Tests/">
+    <Project Path="tests/Services.Tests/TwinCourse.Services.Tests.csproj" />
   </Folder>
 </Solution>

@@ -9,7 +9,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [monolith, services]
+        include:
+          - target: monolith
+            own-tests: tests/Monolith.Tests
+          - target: services
+            own-tests: tests/Services.Tests
     env:
       TWINCOURSE_TARGET: ${{ matrix.target }}
     steps:
@@ -22,5 +26,8 @@ jobs:
       - name: Build
         run: dotnet build
 
-      - name: Run tests
-        run: dotnet test --no-build
+      - name: Contract tests
+        run: dotnet test --no-build --project tests/Contract.Tests
+
+      - name: ${{ matrix.target }} tests
+        run: dotnet test --no-build --project ${{ matrix.own-tests }}

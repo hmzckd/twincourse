@@ -23,5 +23,6 @@ IResourceBuilder<ProjectResource> AddService<TProject>(string name) where TProje
 
     return builder.AddProject<TProject>(name)
         .WithReference(database).WaitFor(database)
+        .WithReference(rabbitmq).WaitFor(rabbitmq)
         .WithHttpHealthCheck("/health");
 }

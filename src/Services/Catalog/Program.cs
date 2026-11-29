@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using TwinCourse.Catalog;
 using TwinCourse.Catalog.Data;
+using TwinCourse.Messaging;
+using Wolverine;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -8,6 +10,8 @@ builder.AddServiceDefaults();
 builder.AddNpgsqlDbContext<CatalogDbContext>("catalog-db",
     configureSettings: settings => settings.DisableRetry = true,
     configureDbContextOptions: options => options.UseSnakeCaseNamingConvention());
+
+builder.Host.UseWolverine(options => options.UseTwinCourseMessaging(builder.Configuration, "catalog"));
 
 builder.Services.AddProblemDetails();
 builder.Services.AddSingleton(TimeProvider.System);

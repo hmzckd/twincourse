@@ -20,7 +20,7 @@ public sealed class EnrollmentTests
         var course = await app.Client.CreateCourseAsync(priceCredits: 120, capacity: 5);
         var studentId = await app.Client.StudentWithCreditsAsync(200);
 
-        var response = await app.Client.PostAsJsonAsync("/api/enrollments", new EnrollRequest(studentId, course.Id), Api.Json, Api.Ct);
+        var response = await app.Client.PostEnrollmentAsync(studentId, course.Id);
 
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
         var accepted = await response.Content.ReadFromJsonAsync<EnrollmentResponse>(Api.Json, Api.Ct);
@@ -72,7 +72,7 @@ public sealed class EnrollmentTests
         var studentId = await app.Client.StudentWithCreditsAsync(100);
         await app.Client.EnrollAndWaitAsync(studentId, course.Id);
 
-        var response = await app.Client.PostAsJsonAsync("/api/enrollments", new EnrollRequest(studentId, course.Id), Api.Json, Api.Ct);
+        var response = await app.Client.PostEnrollmentAsync(studentId, course.Id);
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         Assert.Equal(ErrorCodes.AlreadyEnrolled, (await response.ReadProblemAsync()).GetProperty("code").GetString());

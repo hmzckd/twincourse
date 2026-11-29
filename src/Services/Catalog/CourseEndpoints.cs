@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using TwinCourse.Catalog.Data;
 using TwinCourse.Contracts;
+using TwinCourse.Messaging;
 using TwinCourse.ServiceDefaults;
+using Wolverine.EntityFrameworkCore;
 
 namespace TwinCourse.Catalog;
 
@@ -17,7 +19,7 @@ public static class CourseEndpoints
     }
 
     private static async Task<IResult> CreateCourse(
-        CreateCourseRequest request, CatalogDbContext db, TimeProvider clock, CancellationToken ct)
+        CreateCourseRequest request, IDbContextOutbox<CatalogDbContext> outbox, TimeProvider clock, CancellationToken ct)
     {
         var errors = CourseRules.Validate(request);
         if (errors.Count > 0)
@@ -35,8 +37,9 @@ public static class CourseEndpoints
             CreatedAt = now
         };
 
-        db.Courses.Add(course);
-        await db.SaveChangesAsync(ct);
+        outbox.DbContext.Courses.Add(course);
+        await outbox.PublishAsync(new CourseCreated(course.Id, course.Title, course.PriceCredits));
+        await outbox.SaveChangesAndFlushMessagesAsync(ct);
 
         return Results.Created($"/api/courses/{course.Id}", course.ToResponse());
     }

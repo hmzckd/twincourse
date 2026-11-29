@@ -11,6 +11,7 @@
     <PackageVersion Include="EFCore.NamingConventions" Version="10.0.1" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.14" />
     <PackageVersion Include="NetArchTest.eNhancedEdition" Version="1.4.5" />
+    <PackageVersion Include="Npgsql" Version="10.0.3" />
     <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.10.0" />
     <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="10.10.0" />
     <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery.Yarp" Version="10.10.0" />
@@ -22,6 +23,7 @@
     <PackageVersion Include="WolverineFx" Version="6.66.0" />
     <PackageVersion Include="WolverineFx.EntityFrameworkCore" Version="6.66.0" />
     <PackageVersion Include="WolverineFx.Postgresql" Version="6.66.0" />
+    <PackageVersion Include="WolverineFx.RabbitMQ" Version="6.66.0" />
     <PackageVersion Include="WolverineFx.RuntimeCompilation" Version="6.66.0" />
     <PackageVersion Include="xunit.v3" Version="4.0.3" />
     <PackageVersion Include="Yarp.ReverseProxy" Version="2.3.0" />

@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Contracts\TwinCourse.Contracts.csproj" />
     <ProjectReference Include="..\..\ServiceDefaults\TwinCourse.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\Messaging\TwinCourse.Messaging.csproj" />
   </ItemGroup>
 
   <ItemGroup>
