@@ -23,6 +23,17 @@ public static class Api
     public static async Task<CourseResponse> GetCourseAsync(this HttpClient client, Guid id) =>
         (await client.GetFromJsonAsync<CourseResponse>($"/api/courses/{id}", Json, Ct))!;
 
+    public static async Task<WalletResponse> TopUpAsync(this HttpClient client, Guid studentId, long amount)
+    {
+        var response = await client.PostAsJsonAsync($"/api/students/{studentId}/wallet/top-ups", new TopUpRequest(amount), Json, Ct);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        return (await response.Content.ReadFromJsonAsync<WalletResponse>(Json, Ct))!;
+    }
+
+    public static async Task<WalletResponse> GetWalletAsync(this HttpClient client, Guid studentId) =>
+        (await client.GetFromJsonAsync<WalletResponse>($"/api/students/{studentId}/wallet", Json, Ct))!;
+
     public static async Task<JsonElement> ReadProblemAsync(this HttpResponseMessage response)
     {
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
