@@ -1,0 +1,5 @@
+{
+  "appHost": {
+    "path": "TwinCourse.AppHost.Monolith.csproj"
+  }
+}

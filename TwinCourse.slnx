@@ -1,0 +1,19 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/AppHost.Monolith/">
+    <Project Path="src/AppHost.Monolith/TwinCourse.AppHost.Monolith.csproj" />
+  </Folder>
+  <Folder Name="/src/Contracts/">
+    <Project Path="src/Contracts/TwinCourse.Contracts.csproj" />
+  </Folder>
+  <Folder Name="/src/Monolith/">
+    <Project Path="src/Monolith/TwinCourse.Monolith.csproj" />
+  </Folder>
+  <Folder Name="/src/ServiceDefaults/">
+    <Project Path="src/ServiceDefaults/TwinCourse.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/tests/" />
+  <Folder Name="/tests/Contract.Tests/">
+    <Project Path="tests/Contract.Tests/TwinCourse.Contract.Tests.csproj" />
+  </Folder>
+</Solution>

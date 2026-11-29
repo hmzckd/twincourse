@@ -1,0 +1,14 @@
+# Glossary
+
+| Term | Meaning in TwinCourse |
+|---|---|
+| **Course** | Something a student can enroll in. It has a title, a price in credits and a capacity (number of seats). |
+| **Seat** | One place in a course. A course is full when every seat is taken. |
+| **Credits** | The money of the platform. Students top up their wallet with credits and spend them on courses. |
+| **Wallet** | A student's credit balance plus the list of every movement (top-ups and payments). |
+| **Enrollment** | A student's request to join a course, and its result: `PENDING`, `CONFIRMED` or `REJECTED`. |
+| **Module** | One business area (Catalog, Wallet, Enrollment, Notification). In the monolith it is a folder with its own database schema; in the microservice version it is its own service with its own database. |
+| **Monolith** | One deployable application that contains every module and talks to one database. |
+| **Microservice** | One deployable application per module, each with its own database, talking to the others through messages. |
+| **Contract** | The public HTTP API. Both architectures expose the same contract and pass the same contract tests. |
+| **AppHost** | The .NET Aspire project that starts an architecture and everything it needs (databases, broker) with one command. |
