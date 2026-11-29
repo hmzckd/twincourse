@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using TwinCourse.Enrollment;
 using TwinCourse.Enrollment.Data;
 using TwinCourse.Messaging;
 using Wolverine;
@@ -25,5 +26,6 @@ app.UseExceptionHandler();
 app.UseStatusCodePages();
 
 app.MapDefaultEndpoints();
+app.MapEnrollmentEndpoints();
 
 app.Run();

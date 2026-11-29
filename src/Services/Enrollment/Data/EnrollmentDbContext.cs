@@ -6,6 +6,8 @@ public sealed class EnrollmentDbContext(DbContextOptions<EnrollmentDbContext> op
 {
     public DbSet<CourseCopy> Courses => Set<CourseCopy>();
 
+    public DbSet<Enrollment> Enrollments => Set<Enrollment>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("enrollment");

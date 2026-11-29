@@ -6,6 +6,8 @@ public sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> options)
 {
     public DbSet<Course> Courses => Set<Course>();
 
+    public DbSet<SeatReservation> SeatReservations => Set<SeatReservation>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema("catalog");

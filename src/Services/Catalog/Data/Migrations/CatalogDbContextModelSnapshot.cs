@@ -60,6 +60,36 @@ namespace TwinCourse.Catalog.Data.Migrations
                             t.HasCheckConstraint("ck_courses_seats_taken", "seats_taken >= 0 AND seats_taken <= capacity");
                         });
                 });
+
+            modelBuilder.Entity("TwinCourse.Catalog.Data.SeatReservation", b =>
+                {
+                    b.Property<Guid>("EnrollmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("enrollment_id");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("course_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("EnrollmentId")
+                        .HasName("pk_seat_reservations");
+
+                    b.ToTable("seat_reservations", "catalog");
+                });
 #pragma warning restore 612, 618
         }
     }
