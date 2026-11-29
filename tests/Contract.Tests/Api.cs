@@ -1,0 +1,32 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using TwinCourse.Contracts;
+
+namespace TwinCourse.Contract.Tests;
+
+public static class Api
+{
+    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    public static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    public static async Task<CourseResponse> CreateCourseAsync(this HttpClient client, int priceCredits = 100, int capacity = 30, string? title = null)
+    {
+        var response = await client.PostAsJsonAsync("/api/courses",
+            new CreateCourseRequest(title ?? $"Course {Guid.NewGuid():N}", priceCredits, capacity), Json, Ct);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        return (await response.Content.ReadFromJsonAsync<CourseResponse>(Json, Ct))!;
+    }
+
+    public static async Task<CourseResponse> GetCourseAsync(this HttpClient client, Guid id) =>
+        (await client.GetFromJsonAsync<CourseResponse>($"/api/courses/{id}", Json, Ct))!;
+
+    public static async Task<JsonElement> ReadProblemAsync(this HttpResponseMessage response)
+    {
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+
+        return await response.Content.ReadFromJsonAsync<JsonElement>(Json, Ct);
+    }
+}
