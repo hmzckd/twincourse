@@ -5,6 +5,7 @@ using TwinCourse.Monolith.Data;
 using TwinCourse.Monolith.Modules.Catalog;
 using TwinCourse.Monolith.Modules.Wallet;
 using TwinCourse.Monolith.Shared;
+using Wolverine.EntityFrameworkCore;
 
 namespace TwinCourse.Monolith.Modules.Enrollment.Internal;
 
@@ -23,6 +24,7 @@ internal static class EnrollmentEndpoints
         MonolithDbContext db,
         ICatalogModule catalog,
         IWalletModule wallet,
+        IDbContextOutbox<MonolithDbContext> outbox,
         TimeProvider clock,
         CancellationToken ct)
     {
@@ -62,8 +64,9 @@ internal static class EnrollmentEndpoints
             if (reason is null)
             {
                 enrollment.Confirm(now);
-                await db.SaveChangesAsync(ct);
-                await transaction.CommitAsync(ct);
+                await outbox.PublishAsync(new EnrollmentConfirmed(
+                    enrollment.Id, enrollment.StudentId, course.Id, course.Title, course.PriceCredits, now));
+                await outbox.SaveChangesAndFlushMessagesAsync(ct);
                 return Accepted(enrollment);
             }
 

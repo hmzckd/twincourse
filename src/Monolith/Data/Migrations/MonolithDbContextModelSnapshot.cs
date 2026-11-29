@@ -109,6 +109,44 @@ namespace TwinCourse.Monolith.Data.Migrations
                     b.ToTable("enrollments", "enrollment");
                 });
 
+            modelBuilder.Entity("TwinCourse.Monolith.Modules.Notification.Internal.Notification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("EnrollmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("enrollment_id");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("message");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("student_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_notifications");
+
+                    b.HasIndex("EnrollmentId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_notifications_enrollment_id");
+
+                    b.HasIndex("StudentId", "Id")
+                        .HasDatabaseName("ix_notifications_student_id_id");
+
+                    b.ToTable("notifications", "notification");
+                });
+
             modelBuilder.Entity("TwinCourse.Monolith.Modules.Wallet.Internal.WalletAccount", b =>
                 {
                     b.Property<Guid>("StudentId")

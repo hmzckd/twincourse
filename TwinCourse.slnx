@@ -16,4 +16,7 @@
   <Folder Name="/tests/Contract.Tests/">
     <Project Path="tests/Contract.Tests/TwinCourse.Contract.Tests.csproj" />
   </Folder>
+  <Folder Name="/tests/Monolith.Tests/">
+    <Project Path="tests/Monolith.Tests/TwinCourse.Monolith.Tests.csproj" />
+  </Folder>
 </Solution>
