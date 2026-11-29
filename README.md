@@ -15,8 +15,24 @@ dotnet run --project src/AppHost.Monolith
 
 The Aspire dashboard opens and shows the monolith and its PostgreSQL database.
 
+## Run the microservices
+
+```bash
+dotnet run --project src/AppHost.Services
+```
+
+The dashboard shows the gateway, the four services, PostgreSQL (one database per service) and RabbitMQ.
+
 ## Run the tests
 
 ```bash
 dotnet test
 ```
+
+The contract tests run against the monolith by default. To run them against the microservices:
+
+```bash
+TWINCOURSE_TARGET=services dotnet test --project tests/Contract.Tests
+```
+
+What is different between the two versions, and how it was measured: [docs/COMPARISON.md](docs/COMPARISON.md).

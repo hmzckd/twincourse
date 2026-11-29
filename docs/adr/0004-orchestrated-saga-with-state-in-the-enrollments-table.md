@@ -31,3 +31,9 @@ can cover them. The steps must be coordinated with messages, and a failed step m
 - Three extra tables (`seat_reservations`, `payments`, the course copy) and nine message types exist only because of
   the split.
 - The compensation (`ReleaseSeat` after `DebitRejected`) has to be written by hand. In the monolith a rollback does it.
+
+## Consequences found later
+- Between `SeatReserved` and the wallet's answer the seat is taken in the catalog database, even when the payment is
+  about to fail. A student who can pay and arrives in that window gets `COURSE_FULL`, and the seat is free again a few
+  milliseconds later (`HeldSeatTests`). In the monolith the conditional update locks the course row until the
+  transaction ends, so the next student waits for the rollback and gets the seat. See `docs/COMPARISON.md`.

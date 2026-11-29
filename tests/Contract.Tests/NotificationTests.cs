@@ -3,20 +3,11 @@ using TwinCourse.Contracts;
 
 namespace TwinCourse.Contract.Tests;
 
-public sealed class NotificationTests
+public sealed class NotificationTests(TwinCourseApp app)
 {
-    private readonly TwinCourseApp app;
-
-    public NotificationTests(TwinCourseApp app)
-    {
-        this.app = app;
-        app.Requires(Feature.Notifications);
-    }
-
     [Fact]
     public async Task A_confirmed_enrollment_sends_one_notification_and_a_rejected_one_sends_none()
     {
-        app.Requires(Feature.Rejections);
         var expensive = await app.Client.CreateCourseAsync(priceCredits: 500, capacity: 5);
         var affordable = await app.Client.CreateCourseAsync(priceCredits: 70, capacity: 5, title: "Distributed Systems");
         var studentId = await app.Client.StudentWithCreditsAsync(100);

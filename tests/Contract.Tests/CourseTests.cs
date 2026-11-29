@@ -4,16 +4,8 @@ using TwinCourse.Contracts;
 
 namespace TwinCourse.Contract.Tests;
 
-public sealed class CourseTests
+public sealed class CourseTests(TwinCourseApp app)
 {
-    private readonly TwinCourseApp app;
-
-    public CourseTests(TwinCourseApp app)
-    {
-        this.app = app;
-        app.Requires(Feature.Courses);
-    }
-
     [Fact]
     public async Task Creating_a_course_returns_201_with_its_location_and_every_seat_free()
     {

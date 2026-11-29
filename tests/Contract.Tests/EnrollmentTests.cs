@@ -4,16 +4,8 @@ using TwinCourse.Contracts;
 
 namespace TwinCourse.Contract.Tests;
 
-public sealed class EnrollmentTests
+public sealed class EnrollmentTests(TwinCourseApp app)
 {
-    private readonly TwinCourseApp app;
-
-    public EnrollmentTests(TwinCourseApp app)
-    {
-        this.app = app;
-        app.Requires(Feature.Enrollment);
-    }
-
     [Fact]
     public async Task Enrolling_takes_a_seat_and_charges_the_price()
     {
@@ -41,7 +33,6 @@ public sealed class EnrollmentTests
     [Fact]
     public async Task Not_enough_credits_rejects_the_enrollment_and_gives_the_seat_back()
     {
-        app.Requires(Feature.Rejections);
         var course = await app.Client.CreateCourseAsync(priceCredits: 100, capacity: 5);
         var studentId = await app.Client.StudentWithCreditsAsync(60);
 
@@ -55,7 +46,6 @@ public sealed class EnrollmentTests
     [Fact]
     public async Task A_full_course_rejects_the_enrollment_without_charging()
     {
-        app.Requires(Feature.Rejections);
         var course = await app.Client.CreateCourseAsync(priceCredits: 50, capacity: 1);
         var first = await app.Client.StudentWithCreditsAsync(50);
         var second = await app.Client.StudentWithCreditsAsync(50);
@@ -84,7 +74,6 @@ public sealed class EnrollmentTests
     [Fact]
     public async Task A_rejected_student_can_try_again_after_topping_up()
     {
-        app.Requires(Feature.Rejections);
         var course = await app.Client.CreateCourseAsync(priceCredits: 100, capacity: 5);
         var studentId = await app.Client.StudentWithCreditsAsync(40);
         Assert.Equal(EnrollmentStatus.Rejected, (await app.Client.EnrollAndWaitAsync(studentId, course.Id)).Status);

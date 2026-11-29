@@ -16,14 +16,6 @@ public sealed class TwinCourseApp : IAsyncLifetime
 
     public HttpClient Client { get; private set; } = null!;
 
-    public void Requires(Feature feature)
-    {
-        if (Architecture == "services" && !Features.BuiltInServices.Contains(feature))
-        {
-            Assert.Skip($"{feature} is not built in the microservice version yet.");
-        }
-    }
-
     public async ValueTask InitializeAsync()
     {
         using var timeout = new CancellationTokenSource(StartTimeout);
