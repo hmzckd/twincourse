@@ -4,7 +4,14 @@ on: push
 
 jobs:
   test:
+    name: test (${{ matrix.target }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [monolith, services]
+    env:
+      TWINCOURSE_TARGET: ${{ matrix.target }}
     steps:
       - uses: actions/checkout@v5
 

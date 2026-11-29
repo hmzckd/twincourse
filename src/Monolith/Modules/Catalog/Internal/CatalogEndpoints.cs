@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using TwinCourse.Contracts;
 using TwinCourse.Monolith.Data;
-using TwinCourse.Monolith.Shared;
+using TwinCourse.ServiceDefaults;
 
 namespace TwinCourse.Monolith.Modules.Catalog.Internal;
 

@@ -3,6 +3,9 @@
   <Folder Name="/src/AppHost.Monolith/">
     <Project Path="src/AppHost.Monolith/TwinCourse.AppHost.Monolith.csproj" />
   </Folder>
+  <Folder Name="/src/AppHost.Services/">
+    <Project Path="src/AppHost.Services/TwinCourse.AppHost.Services.csproj" />
+  </Folder>
   <Folder Name="/src/Contracts/">
     <Project Path="src/Contracts/TwinCourse.Contracts.csproj" />
   </Folder>
@@ -11,6 +14,22 @@
   </Folder>
   <Folder Name="/src/ServiceDefaults/">
     <Project Path="src/ServiceDefaults/TwinCourse.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/" />
+  <Folder Name="/src/Services/Catalog/">
+    <Project Path="src/Services/Catalog/TwinCourse.Catalog.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/Enrollment/">
+    <Project Path="src/Services/Enrollment/TwinCourse.Enrollment.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/Gateway/">
+    <Project Path="src/Services/Gateway/TwinCourse.Gateway.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/Notification/">
+    <Project Path="src/Services/Notification/TwinCourse.Notification.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/Wallet/">
+    <Project Path="src/Services/Wallet/TwinCourse.Wallet.csproj" />
   </Folder>
   <Folder Name="/tests/" />
   <Folder Name="/tests/Contract.Tests/">

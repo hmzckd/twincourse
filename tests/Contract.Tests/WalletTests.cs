@@ -4,8 +4,16 @@ using TwinCourse.Contracts;
 
 namespace TwinCourse.Contract.Tests;
 
-public sealed class WalletTests(TwinCourseApp app)
+public sealed class WalletTests
 {
+    private readonly TwinCourseApp app;
+
+    public WalletTests(TwinCourseApp app)
+    {
+        this.app = app;
+        app.Requires(Feature.Wallet);
+    }
+
     [Fact]
     public async Task A_new_student_has_an_empty_wallet()
     {

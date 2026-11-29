@@ -4,8 +4,16 @@ using TwinCourse.Contracts;
 
 namespace TwinCourse.Contract.Tests;
 
-public sealed class EnrollmentTests(TwinCourseApp app)
+public sealed class EnrollmentTests
 {
+    private readonly TwinCourseApp app;
+
+    public EnrollmentTests(TwinCourseApp app)
+    {
+        this.app = app;
+        app.Requires(Feature.Enrollment);
+    }
+
     [Fact]
     public async Task Enrolling_takes_a_seat_and_charges_the_price()
     {

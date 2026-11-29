@@ -2,8 +2,16 @@ using TwinCourse.Contracts;
 
 namespace TwinCourse.Contract.Tests;
 
-public sealed class ConcurrencyTests(TwinCourseApp app)
+public sealed class ConcurrencyTests
 {
+    private readonly TwinCourseApp app;
+
+    public ConcurrencyTests(TwinCourseApp app)
+    {
+        this.app = app;
+        app.Requires(Feature.Rejections);
+    }
+
     [Fact]
     public async Task Fifty_students_racing_for_ten_seats_fill_exactly_ten()
     {

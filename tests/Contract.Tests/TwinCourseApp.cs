@@ -16,13 +16,22 @@ public sealed class TwinCourseApp : IAsyncLifetime
 
     public HttpClient Client { get; private set; } = null!;
 
+    public void Requires(Feature feature)
+    {
+        if (Architecture == "services" && !Features.BuiltInServices.Contains(feature))
+        {
+            Assert.Skip($"{feature} is not built in the microservice version yet.");
+        }
+    }
+
     public async ValueTask InitializeAsync()
     {
         using var timeout = new CancellationTokenSource(StartTimeout);
         var (builder, entryResource) = Architecture switch
         {
             "monolith" => (await DistributedApplicationTestingBuilder.CreateAsync<Projects.TwinCourse_AppHost_Monolith>(timeout.Token), "monolith"),
-            _ => throw new InvalidOperationException($"Unknown TWINCOURSE_TARGET '{Architecture}'. Use 'monolith'.")
+            "services" => (await DistributedApplicationTestingBuilder.CreateAsync<Projects.TwinCourse_AppHost_Services>(timeout.Token), "gateway"),
+            _ => throw new InvalidOperationException($"Unknown TWINCOURSE_TARGET '{Architecture}'. Use 'monolith' or 'services'.")
         };
 
         _app = await builder.BuildAsync(timeout.Token);

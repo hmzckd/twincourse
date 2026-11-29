@@ -1,4 +1,6 @@
-namespace TwinCourse.Monolith.Shared;
+using Microsoft.AspNetCore.Http;
+
+namespace TwinCourse.ServiceDefaults;
 
 public static class Problems
 {

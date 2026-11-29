@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\AppHost.Monolith\TwinCourse.AppHost.Monolith.csproj" />
+    <ProjectReference Include="..\..\src\AppHost.Services\TwinCourse.AppHost.Services.csproj" />
     <ProjectReference Include="..\..\src\Contracts\TwinCourse.Contracts.csproj" />
   </ItemGroup>
 

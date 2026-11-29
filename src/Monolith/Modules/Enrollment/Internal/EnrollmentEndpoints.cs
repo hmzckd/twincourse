@@ -4,7 +4,7 @@ using TwinCourse.Contracts;
 using TwinCourse.Monolith.Data;
 using TwinCourse.Monolith.Modules.Catalog;
 using TwinCourse.Monolith.Modules.Wallet;
-using TwinCourse.Monolith.Shared;
+using TwinCourse.ServiceDefaults;
 using Wolverine.EntityFrameworkCore;
 
 namespace TwinCourse.Monolith.Modules.Enrollment.Internal;
