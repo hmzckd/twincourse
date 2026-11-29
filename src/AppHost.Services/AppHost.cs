@@ -1,6 +1,6 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
-var postgres = builder.AddPostgres("postgres");
+var postgres = builder.AddPostgres("postgres").WithArgs("-c", "max_connections=300");
 var rabbitmq = builder.AddRabbitMQ("rabbitmq").WithManagementPlugin();
 
 var catalog = AddService<Projects.TwinCourse_Catalog>("catalog");

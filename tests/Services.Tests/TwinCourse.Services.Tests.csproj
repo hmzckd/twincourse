@@ -19,6 +19,9 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\AppHost.Services\TwinCourse.AppHost.Services.csproj" />
     <ProjectReference Include="..\..\src\Contracts\TwinCourse.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Services\Catalog\TwinCourse.Catalog.csproj" />
+    <ProjectReference Include="..\..\src\Services\Enrollment\TwinCourse.Enrollment.csproj" />
+    <ProjectReference Include="..\..\src\Services\Wallet\TwinCourse.Wallet.csproj" />
   </ItemGroup>
 
 </Project>

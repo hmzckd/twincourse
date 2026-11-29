@@ -16,3 +16,7 @@
 | **Database per service** | Each microservice owns one database and is the only one that gets its connection string. Another service that needs the data has to ask for it or keep its own copy. |
 | **Outbox** | Messages are written into the same database transaction as the data change, and sent to RabbitMQ only after the commit. Either both happen or neither does. Wolverine provides it. |
 | **Course copy** | The enrollment service's own table of course id, title and price, filled from `CourseCreated` messages (ADR 0003). |
+| **Saga** | One business action (an enrollment) carried out as several local transactions in different services, chained by messages. The enrollment service drives it and keeps its state in `enrollments.status` (ADR 0004). |
+| **Compensation** | The step that undoes an earlier, already committed step when a later one fails. Here: `ReleaseSeat` gives the seat back after the wallet rejects the payment. The monolith gets the same effect from a rollback. |
+| **Idempotent handler** | A message handler that gives the same result however many times the same message arrives. Each handler first records its decision per `enrollment_id`; a repeated message replays that decision instead of acting again. |
+| **Dead letter queue** | Where a message goes after it has failed every retry (here: 3 attempts), so it stops blocking the queue and a person can look at it. Wolverine uses RabbitMQ's `wolverine-dead-letter-queue`. |

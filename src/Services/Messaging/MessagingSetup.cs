@@ -2,6 +2,7 @@ using JasperFx;
 using Microsoft.Extensions.Configuration;
 using Wolverine;
 using Wolverine.EntityFrameworkCore;
+using Wolverine.ErrorHandling;
 using Wolverine.Postgresql;
 using Wolverine.RabbitMQ;
 
@@ -27,6 +28,10 @@ public static class MessagingSetup
         options.Policies.AutoApplyTransactions();
         options.Policies.UseDurableInboxOnAllListeners();
         options.Policies.UseDurableOutboxOnAllSendingEndpoints();
+
+        options.Policies.OnAnyException()
+            .RetryWithCooldown(TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(500))
+            .Then.MoveToErrorQueue();
 
         options.UseRabbitMqUsingNamedConnection("rabbitmq")
             .AutoProvision()

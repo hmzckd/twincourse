@@ -10,6 +10,11 @@ public static class DebitCreditsHandler
 {
     public static async Task Handle(DebitCredits message, WalletDbContext db, IMessageContext bus, TimeProvider clock, CancellationToken ct)
     {
+        if (message.Amount <= 0)
+        {
+            throw new InvalidOperationException($"Enrollment {message.EnrollmentId} asked for a debit of {message.Amount}; a debit must be positive.");
+        }
+
         var now = clock.GetUtcNow();
         var claimed = await db.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO wallet.payments (enrollment_id, student_id, amount, status, created_at)

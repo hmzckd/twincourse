@@ -41,6 +41,25 @@ public static class CreditsDebitedHandler
     }
 }
 
+public static class SeatRejectedHandler
+{
+    public static async Task Handle(SeatRejected message, EnrollmentDbContext db, TimeProvider clock, CancellationToken ct) =>
+        await EnrollmentStatusChange.FinishAsync(db, message.EnrollmentId, EnrollmentStatus.Rejected, RejectReason.CourseFull, clock.GetUtcNow(), ct);
+}
+
+public static class DebitRejectedHandler
+{
+    public static async Task Handle(DebitRejected message, EnrollmentDbContext db, IMessageContext bus, TimeProvider clock, CancellationToken ct)
+    {
+        if (!await EnrollmentStatusChange.FinishAsync(db, message.EnrollmentId, EnrollmentStatus.Rejected, RejectReason.InsufficientCredits, clock.GetUtcNow(), ct))
+        {
+            return;
+        }
+
+        await bus.PublishAsync(new ReleaseSeat(message.EnrollmentId));
+    }
+}
+
 public static class EnrollmentStatusChange
 {
     public static async Task<bool> FinishAsync(
