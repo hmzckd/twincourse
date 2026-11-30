@@ -1,4 +1,5 @@
 using Aspire.Hosting;
+using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -29,6 +30,7 @@ public sealed class ServicesApp : IAsyncLifetime
     {
         using var timeout = new CancellationTokenSource(StartTimeout);
         var builder = await DistributedApplicationTestingBuilder.CreateAsync<Projects.TwinCourse_AppHost_Services>(timeout.Token);
+        TurnOffTelemetryExport(builder);
 
         _app = await builder.BuildAsync(timeout.Token);
         await _app.StartAsync(timeout.Token);
@@ -48,12 +50,37 @@ public sealed class ServicesApp : IAsyncLifetime
             .StartAsync(timeout.Token);
     }
 
+    private static void TurnOffTelemetryExport(IDistributedApplicationTestingBuilder builder)
+    {
+        foreach (var project in builder.Resources.OfType<ProjectResource>())
+        {
+            builder.CreateResourceBuilder(project)
+                .WithEnvironment(context => context.EnvironmentVariables.Remove("OTEL_EXPORTER_OTLP_ENDPOINT"));
+        }
+    }
+
     public async Task<NpgsqlConnection> OpenDatabaseAsync(string service)
     {
         var connection = new NpgsqlConnection(await _app!.GetConnectionStringAsync($"{service}-db"));
         await connection.OpenAsync(TestContext.Current.CancellationToken);
 
         return connection;
+    }
+
+    public async Task StopAsync(string resource)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var result = await _app!.ResourceCommands.ExecuteCommandAsync(resource, KnownResourceCommands.StopCommand, ct);
+        Assert.True(result.Success, result.Message);
+        await _app.ResourceNotifications.WaitForResourceAsync(resource, KnownResourceStates.TerminalStates, ct);
+    }
+
+    public async Task StartAsync(string resource)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var result = await _app!.ResourceCommands.ExecuteCommandAsync(resource, KnownResourceCommands.StartCommand, ct);
+        Assert.True(result.Success, result.Message);
+        await _app.ResourceNotifications.WaitForResourceHealthyAsync(resource, ct);
     }
 
     public async Task<TContext> CreateDbContextAsync<TContext>(string service) where TContext : DbContext

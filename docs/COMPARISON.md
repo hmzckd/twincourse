@@ -93,6 +93,48 @@ Every message is written to the sender's outbox, deleted after it is sent, writt
 as handled. Five messages per enrollment explain most of the extra rows. Near the limit, PostgreSQL, the enrollment
 service and the gateway were each using all of their CPU share.
 
+## When one part fails
+
+`PartialFailureTests` stops one part of the microservice version through Aspire, tries every kind of request while it
+is down, and starts it again:
+
+| Stopped | Course list | Wallet top-up | New enrollment | Notifications | After the restart |
+|---|---|---|---|---|---|
+| Catalog | Fails | Works | Accepted, stays `PENDING` | Work | Confirmed, the seat is taken |
+| Wallet | Works | Fails | Accepted, stays `PENDING`, the seat is held | Work | Confirmed, the credits are debited |
+| Enrollment | Works | Works | Fails | Work | |
+| Notification | Works | Works | Confirmed | Fail | The notification arrives |
+| RabbitMQ | Works | Works | Accepted, stays `PENDING` (`ReserveSeat` waits in the outbox) | Work | Confirmed |
+
+Nothing is lost: a message for a stopped service waits in its durable RabbitMQ queue, and a message that cannot reach
+RabbitMQ waits in the sender's outbox table. The work is late, not gone.
+
+The monolith has one row instead of five: when its process stops, every request fails. What it does keep is the same
+promise for the work it has accepted: an enrollment is either committed or rolled back, and a committed
+`EnrollmentConfirmed` waits in the durable local queue in its database until the notification module handles it, also
+after a restart.
+
+Three things the table does not show:
+
+- **PostgreSQL is still a single point of failure.** The four service databases live in one PostgreSQL container, so
+  stopping it stops both versions completely. Database per service only gives independent failures when the
+  databases are on separate servers, which multiplies the cost in the *Resources* table below.
+- **Waiting has a price.** There is no timeout (ADR 0004). While the wallet is down, every new enrollment holds a seat,
+  so a course can look full to others for as long as the outage lasts. A production system would need an alert on
+  enrollments that stay `PENDING`, or a timeout with a refund flow.
+- **A stopped service can make callers hang instead of fail.** Under Aspire, a request to a stopped service is accepted
+  by Aspire's local proxy and only fails when YARP gives up after its default 100 s. The tests stop waiting after 5 s.
+  In the Docker Compose stack the same request fails at once with `502`. A gateway in production needs short timeouts.
+
+## Debugging
+
+The Aspire dashboard shows one trace per request in both versions, because Wolverine carries the trace context in
+every message. In the monolith the trace of `POST /api/enrollments` stays in one process: the HTTP request, its SQL
+commands, and the local queue hand-off to the notification module. In the microservices the same request becomes one
+trace through five processes: gateway, enrollment, catalog, enrollment, wallet, enrollment, notification, with
+RabbitMQ in between each hop. Following one enrollment is still possible, but it now needs the tracing that the
+monolith could have done without.
+
 ## Resources
 
 | | Monolith | Microservices |
