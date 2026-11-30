@@ -1,0 +1,5 @@
+http://gateway:8080, 30 races: 4 students who can pay and 4 who cannot, 3 seats
+  3 of 3 seats sold: 6 races
+  2 of 3 seats sold: 20 races
+  1 of 3 seats sold: 4 races
+  0 of 3 seats sold: 0 races

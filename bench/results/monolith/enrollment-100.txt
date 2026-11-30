@@ -1,0 +1,6 @@
+http://monolith:8080, 100 enrollments/s for 60 s (after 15 s of warm-up)
+  POST /api/enrollments    p50 4.1 ms  p95 6.6 ms  p99 8.9 ms
+  time to final status     p50 4.0 ms  p95 7.0 ms  p99 9.0 ms  max 26.0 ms
+  confirmed                6001 (100.0/s)
+  still PENDING after 30 s 0
+  failed HTTP requests     0.00 %

@@ -1,0 +1,6 @@
+http://gateway:8080, 100 enrollments/s for 60 s (after 15 s of warm-up)
+  POST /api/enrollments    p50 509.0 ms  p95 1643.8 ms  p99 1851.0 ms
+  time to final status     p50 5355.5 ms  p95 26509.0 ms  p99 29096.0 ms  max 30500.0 ms
+  confirmed                882 (14.7/s)
+  still PENDING after 30 s 2817
+  failed HTTP requests     0.00 %

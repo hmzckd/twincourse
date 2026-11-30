@@ -1,0 +1,4 @@
+CREATE DATABASE catalog;
+CREATE DATABASE wallet;
+CREATE DATABASE enrollment;
+CREATE DATABASE notification;

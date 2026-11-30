@@ -1,0 +1,3 @@
+monolith at 40 enrollments/s
+  CPU in use               0.49 cores
+  rows written per enroll  10.1 (includes the top-up)

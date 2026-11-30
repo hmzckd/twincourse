@@ -1,0 +1,119 @@
+name: twincourse-services
+
+networks:
+  default:
+    name: twincourse-bench
+
+x-service: &service
+  depends_on:
+    postgres:
+      condition: service_healthy
+    rabbitmq:
+      condition: service_healthy
+
+x-environment: &environment
+  ConnectionStrings__rabbitmq: amqp://bench:bench@rabbitmq:5672
+  Logging__LogLevel__Default: Warning
+
+services:
+  postgres:
+    image: postgres:18.3
+    command: ["-c", "max_connections=300"]
+    environment:
+      POSTGRES_PASSWORD: bench
+    volumes:
+      - ./postgres/create-service-databases.sql:/docker-entrypoint-initdb.d/create-service-databases.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 2s
+      retries: 30
+    cpus: 1.0
+    mem_limit: 1g
+
+  rabbitmq:
+    image: rabbitmq:4.3-management
+    environment:
+      RABBITMQ_DEFAULT_USER: bench
+      RABBITMQ_DEFAULT_PASS: bench
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      retries: 30
+    ports:
+      - "15672:15672"
+    cpus: 0.35
+    mem_limit: 384m
+
+  gateway:
+    build:
+      context: ..
+      args:
+        PROJECT: src/Services/Gateway/TwinCourse.Gateway.csproj
+        ASSEMBLY: TwinCourse.Gateway
+    environment:
+      services__catalog__http__0: http://catalog:8080
+      services__wallet__http__0: http://wallet:8080
+      services__enrollment__http__0: http://enrollment:8080
+      services__notification__http__0: http://notification:8080
+      Logging__LogLevel__Default: Warning
+    depends_on:
+      - catalog
+      - wallet
+      - enrollment
+      - notification
+    ports:
+      - "5200:8080"
+    cpus: 0.35
+    mem_limit: 256m
+
+  catalog:
+    <<: *service
+    build:
+      context: ..
+      args:
+        PROJECT: src/Services/Catalog/TwinCourse.Catalog.csproj
+        ASSEMBLY: TwinCourse.Catalog
+    environment:
+      <<: *environment
+      ConnectionStrings__catalog-db: Host=postgres;Database=catalog;Username=postgres;Password=bench
+    cpus: 0.2
+    mem_limit: 320m
+
+  wallet:
+    <<: *service
+    build:
+      context: ..
+      args:
+        PROJECT: src/Services/Wallet/TwinCourse.Wallet.csproj
+        ASSEMBLY: TwinCourse.Wallet
+    environment:
+      <<: *environment
+      ConnectionStrings__wallet-db: Host=postgres;Database=wallet;Username=postgres;Password=bench
+    cpus: 0.25
+    mem_limit: 320m
+
+  enrollment:
+    <<: *service
+    build:
+      context: ..
+      args:
+        PROJECT: src/Services/Enrollment/TwinCourse.Enrollment.csproj
+        ASSEMBLY: TwinCourse.Enrollment
+    environment:
+      <<: *environment
+      ConnectionStrings__enrollment-db: Host=postgres;Database=enrollment;Username=postgres;Password=bench
+    cpus: 0.75
+    mem_limit: 448m
+
+  notification:
+    <<: *service
+    build:
+      context: ..
+      args:
+        PROJECT: src/Services/Notification/TwinCourse.Notification.csproj
+        ASSEMBLY: TwinCourse.Notification
+    environment:
+      <<: *environment
+      ConnectionStrings__notification-db: Host=postgres;Database=notification;Username=postgres;Password=bench
+    cpus: 0.1
+    mem_limit: 320m

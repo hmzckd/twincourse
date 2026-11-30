@@ -1,0 +1,5 @@
+http://monolith:8080, 30 races: 4 students who can pay and 4 who cannot, 3 seats
+  3 of 3 seats sold: 30 races
+  2 of 3 seats sold: 0 races
+  1 of 3 seats sold: 0 races
+  0 of 3 seats sold: 0 races

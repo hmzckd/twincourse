@@ -1,0 +1,8 @@
+services: 7 containers, ready 38.8 s after 'up'
+twincourse-services-catalog-1 82.84MiB / 320MiB
+twincourse-services-enrollment-1 83.64MiB / 448MiB
+twincourse-services-gateway-1 53.05MiB / 256MiB
+twincourse-services-notification-1 71.22MiB / 320MiB
+twincourse-services-postgres-1 109.3MiB / 1GiB
+twincourse-services-rabbitmq-1 111.2MiB / 384MiB
+twincourse-services-wallet-1 81.29MiB / 320MiB

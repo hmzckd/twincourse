@@ -35,4 +35,8 @@ The contract tests run against the monolith by default. To run them against the 
 TWINCOURSE_TARGET=services dotnet test --project tests/Contract.Tests
 ```
 
+## Run the benchmark
+
+Both versions in Docker with the same CPU and memory budget, measured with k6: see [bench/README.md](bench/README.md).
+
 What is different between the two versions, and how it was measured: [docs/COMPARISON.md](docs/COMPARISON.md).

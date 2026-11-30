@@ -1,0 +1,36 @@
+name: twincourse-monolith
+
+networks:
+  default:
+    name: twincourse-bench
+
+services:
+  postgres:
+    image: postgres:18.3
+    command: ["-c", "max_connections=300"]
+    environment:
+      POSTGRES_PASSWORD: bench
+      POSTGRES_DB: twincourse
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 2s
+      retries: 30
+    cpus: 1.0
+    mem_limit: 1g
+
+  monolith:
+    build:
+      context: ..
+      args:
+        PROJECT: src/Monolith/TwinCourse.Monolith.csproj
+        ASSEMBLY: TwinCourse.Monolith
+    environment:
+      ConnectionStrings__twincourse: Host=postgres;Database=twincourse;Username=postgres;Password=bench
+      Logging__LogLevel__Default: Warning
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "5100:8080"
+    cpus: 2.0
+    mem_limit: 2g

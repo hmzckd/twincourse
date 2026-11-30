@@ -1,0 +1,3 @@
+monolith: 2 containers, ready 6.7 s after 'up'
+twincourse-monolith-monolith-1 74.14MiB / 2GiB
+twincourse-monolith-postgres-1 56.98MiB / 1GiB

@@ -40,8 +40,15 @@ The contract was designed for the slower of the two from the start. A monolith-o
 | A new course can be enrolled in | At once | After `CourseCreated` reaches the enrollment service |
 | The same step is delivered twice | Cannot happen (one call) | Handled: inbox plus handlers that replay their stored decision |
 
-The third row is the least obvious. In the monolith the conditional `UPDATE` on the course locks its row until the
-transaction ends. A second student waits, sees the rollback, and takes the seat. In the services the seat reservation
+The third row is the least obvious, and it is measurable. In `bench/seat-race.js` 4 students who can pay and 4 who
+cannot race for 3 seats, 30 times:
+
+| Seats sold | 3 of 3 | 2 of 3 | 1 of 3 | 0 of 3 |
+|---|---|---|---|---|
+| Monolith | 30 races | 0 | 0 | 0 |
+| Microservices | 6 races | 20 | 4 | 0 |
+
+In the monolith the conditional `UPDATE` on the course locks its row until the transaction ends. A second student waits, sees the rollback, and takes the seat. In the services the seat reservation
 is committed in the catalog database while the wallet is still deciding. A student who can pay and arrives in that
 window gets `COURSE_FULL`, although the seat is free again a moment later. `HeldSeatTests` shows the sequence step by
 step.
@@ -49,12 +56,50 @@ step.
 The contract test `Racing_students_with_and_without_enough_credits_keep_seats_and_credits_adding_up` therefore asserts
 only what both versions guarantee: no more confirmations than seats, nobody without enough credits confirmed, and seats
 and credits that add up once everything has settled. It does not assert how many seats were sold, because that number
-is always 3 in the monolith and can be lower in the services.
+is always 3 in the monolith and is usually lower in the services.
+
+## Speed
+
+Both versions run in Docker with the same total budget of 3 CPUs and 3 GB of RAM, and k6 measures the time from
+`POST /api/enrollments` until the client sees `CONFIRMED` or `REJECTED`. How the budget is split and how the client
+polls is described in [bench/README.md](../bench/README.md). Numbers from a 4-core Linux machine:
+
+| Enrollments per second | Monolith p50 / p95 | Microservices p50 / p95 | Microservices confirmed per second |
+|---|---|---|---|
+| 25 | 6 ms / 9 ms | 81 ms / 325 ms | 25.0 |
+| 50 | 5 ms / 8 ms | 165 ms / 570 ms | 49.9 |
+| 75 | | 2.7 s / 18.1 s | 61.4 |
+| 100 | 4 ms / 7 ms | 5.4 s / 26.5 s | 14.7 (2,817 still `PENDING` after 30 s) |
+| 200 | 4 ms / 8 ms | | |
+
+- The monolith kept up with every rate that was tried, 200 per second included, with a p95 under 10 ms.
+- The microservices kept up with 50 per second. At 75 the queues started to grow, and at 100 most enrollments were
+  still waiting after 30 seconds. In an earlier run with a different CPU split the knee was in the same place (75 per
+  second still held with a p95 of 361 ms, 100 did not), so the limit on this machine lies between 50 and 100.
+- The services' `POST` alone is fast (p50 3.6 ms at 25 per second, faster than the monolith's 5.7 ms) because it only
+  writes a `PENDING` row and a message. That number says nothing about when the student is enrolled.
+- The services' times are rounded up to the client's next poll (after 10, 30, 70, 150, 310 ms, then every 200 ms).
+  That is part of what a client of a `202` API pays.
+
+Where the work goes, at 40 enrollments per second:
+
+| | Monolith | Microservices |
+|---|---|---|
+| CPU in use, all containers | 0.49 cores | 1.62 cores |
+| Database rows written per enrollment (top-up included) | 10.1 | 29.9 |
+| Messages through RabbitMQ per enrollment | 0 | 5 |
+
+Every message is written to the sender's outbox, deleted after it is sent, written to the receiver's inbox and marked
+as handled. Five messages per enrollment explain most of the extra rows. Near the limit, PostgreSQL, the enrollment
+service and the gateway were each using all of their CPU share.
 
 ## Resources
 
 | | Monolith | Microservices |
 |---|---|---|
+| Containers | 2 | 7 |
+| Ready after `docker compose up` | 6.7 s | 28–39 s (three runs) |
+| Memory when idle | 131 MB | 592 MB |
 | Database connection pools | 2 (EF Core, Wolverine) | 8 (2 per service) |
 | Tables that exist only because of the split | 0 | 3 (`seat_reservations`, `payments`, the course copy) |
 | Message types | 1 (`EnrollmentConfirmed`, local queue) | 9 (over RabbitMQ) |
