@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using TwinCourse.Catalog.Data;
 using TwinCourse.Contracts;
 using TwinCourse.Messaging;
@@ -16,6 +17,7 @@ public static class CourseEndpoints
         courses.MapPost("/", CreateCourse);
         courses.MapGet("/", ListCourses);
         courses.MapGet("/{id:guid}", GetCourse);
+        courses.MapPost("/{id:guid}/coupons", CreateCoupon);
     }
 
     private static async Task<IResult> CreateCourse(
@@ -42,6 +44,35 @@ public static class CourseEndpoints
         await outbox.SaveChangesAndFlushMessagesAsync(ct);
 
         return Results.Created($"/api/courses/{course.Id}", course.ToResponse());
+    }
+
+    private static async Task<IResult> CreateCoupon(
+        Guid id, CreateCouponRequest request, IDbContextOutbox<CatalogDbContext> outbox, TimeProvider clock, CancellationToken ct)
+    {
+        var errors = CouponRules.Validate(request);
+        if (errors.Count > 0)
+        {
+            return Results.ValidationProblem(errors);
+        }
+
+        if (!await outbox.DbContext.Courses.AnyAsync(c => c.Id == id, ct))
+        {
+            return Problems.NotFound(ErrorCodes.CourseNotFound, $"Course {id} does not exist.");
+        }
+
+        var coupon = new Coupon { CourseId = id, Code = request.Code, PercentOff = request.PercentOff, CreatedAt = clock.GetUtcNow() };
+        outbox.DbContext.Coupons.Add(coupon);
+        await outbox.PublishAsync(new CouponCreated(coupon.CourseId, coupon.Code, coupon.PercentOff));
+        try
+        {
+            await outbox.SaveChangesAndFlushMessagesAsync(ct);
+        }
+        catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            return Problems.Conflict(ErrorCodes.CouponExists, $"Course {id} already has a coupon {request.Code}.");
+        }
+
+        return Results.Created((string?)null, new CouponResponse(coupon.CourseId, coupon.Code, coupon.PercentOff));
     }
 
     private static async Task<IResult> ListCourses(CatalogDbContext db, CancellationToken ct)

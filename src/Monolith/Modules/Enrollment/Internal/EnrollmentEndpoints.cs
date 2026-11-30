@@ -40,8 +40,20 @@ internal static class EnrollmentEndpoints
             return Problems.NotFound(ErrorCodes.CourseNotFound, $"Course {request.CourseId} does not exist.");
         }
 
+        var price = course.PriceCredits;
+        if (request.CouponCode is not null)
+        {
+            var percentOff = await catalog.FindCouponPercentOffAsync(course.Id, request.CouponCode, ct);
+            if (percentOff is null)
+            {
+                return Problems.NotFound(ErrorCodes.CouponNotFound, $"Course {course.Id} has no coupon {request.CouponCode}.");
+            }
+
+            price = CouponRules.DiscountedPrice(course.PriceCredits, percentOff.Value);
+        }
+
         var now = clock.GetUtcNow();
-        var enrollment = Enrollment.Start(Guid.CreateVersion7(now), request.StudentId, course.Id, course.PriceCredits, now);
+        var enrollment = Enrollment.Start(Guid.CreateVersion7(now), request.StudentId, course.Id, price, now);
         RejectReason? reason;
 
         await using (var transaction = await db.Database.BeginTransactionAsync(ct))
@@ -58,14 +70,14 @@ internal static class EnrollmentEndpoints
             }
 
             reason = !await catalog.TryTakeSeatAsync(course.Id, ct) ? RejectReason.CourseFull
-                : !await wallet.TryPayForEnrollmentAsync(request.StudentId, course.PriceCredits, enrollment.Id, ct) ? RejectReason.InsufficientCredits
+                : !await wallet.TryPayForEnrollmentAsync(request.StudentId, price, enrollment.Id, ct) ? RejectReason.InsufficientCredits
                 : null;
 
             if (reason is null)
             {
                 enrollment.Confirm(now);
                 await outbox.PublishAsync(new EnrollmentConfirmed(
-                    enrollment.Id, enrollment.StudentId, course.Id, course.Title, course.PriceCredits, now));
+                    enrollment.Id, enrollment.StudentId, course.Id, course.Title, price, now));
                 await outbox.SaveChangesAndFlushMessagesAsync(ct);
                 return Accepted(enrollment);
             }
@@ -74,7 +86,7 @@ internal static class EnrollmentEndpoints
         }
 
         db.ChangeTracker.Clear();
-        var rejected = Enrollment.Start(enrollment.Id, request.StudentId, course.Id, course.PriceCredits, now);
+        var rejected = Enrollment.Start(enrollment.Id, request.StudentId, course.Id, price, now);
         rejected.Reject(reason.Value, now);
         db.Set<Enrollment>().Add(rejected);
         await db.SaveChangesAsync(ct);

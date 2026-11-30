@@ -25,3 +25,8 @@ reads only that copy. Courses never change after creation, so the copy never goe
   service does not know it yet and answers `404`. The monolith has no such window. The contract tests retry a `404`
   for a few seconds; the window is measured in `docs/COMPARISON.md`.
 - One more table, one more message type and one more handler exist only because of the split.
+
+## Consequences found later
+- Coupons follow the same decision: `CouponCreated` fills `enrollment.coupons`. Each new piece of catalog data that
+  an enrollment needs repeats the pattern (message, handler, copy table, migration). See *Cost of a change* in
+  `docs/COMPARISON.md`.

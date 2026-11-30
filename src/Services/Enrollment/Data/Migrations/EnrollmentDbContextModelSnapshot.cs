@@ -23,6 +23,27 @@ namespace TwinCourse.Enrollment.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("TwinCourse.Enrollment.Data.CouponCopy", b =>
+                {
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("course_id");
+
+                    b.Property<string>("Code")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("code");
+
+                    b.Property<int>("PercentOff")
+                        .HasColumnType("integer")
+                        .HasColumnName("percent_off");
+
+                    b.HasKey("CourseId", "Code")
+                        .HasName("pk_coupons");
+
+                    b.ToTable("coupons", "enrollment");
+                });
+
             modelBuilder.Entity("TwinCourse.Enrollment.Data.CourseCopy", b =>
                 {
                     b.Property<Guid>("Id")

@@ -1,6 +1,8 @@
+using Microsoft.EntityFrameworkCore;
 using TwinCourse.Catalog;
 using TwinCourse.Contracts;
 using TwinCourse.Enrollment;
+using TwinCourse.Enrollment.Data;
 using TwinCourse.Messaging;
 using TwinCourse.Wallet;
 
@@ -102,5 +104,18 @@ public sealed class DuplicateMessageTests(ServicesApp app)
         var confirmed = Assert.IsType<EnrollmentConfirmed>(Assert.Single(first));
         Assert.Equal(enrollmentId, confirmed.EnrollmentId);
         Assert.Empty(second);
+    }
+
+    [Fact]
+    public async Task A_repeated_CouponCreated_leaves_one_coupon_in_the_copy()
+    {
+        var created = new CouponCreated(Guid.CreateVersion7(), "TWICE10", 10);
+
+        await steps.EnrollmentAsync((db, _) => CouponCreatedHandler.Handle(created, db, Ct));
+        await steps.EnrollmentAsync((db, _) => CouponCreatedHandler.Handle(created, db, Ct));
+
+        await using var db = await app.CreateDbContextAsync<EnrollmentDbContext>("enrollment");
+        var copies = await db.Coupons.Where(c => c.CourseId == created.CourseId).ToListAsync(Ct);
+        Assert.Equal(10, Assert.Single(copies).PercentOff);
     }
 }

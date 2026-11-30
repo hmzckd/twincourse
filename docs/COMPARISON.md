@@ -38,6 +38,7 @@ The contract was designed for the slower of the two from the start. A monolith-o
 | `seatsLeft` when the payment fails | Never changes (rollback) | Drops by one, comes back after `ReleaseSeat` |
 | A payment that fails holds a seat others could have had | No | Yes, until the release |
 | A new course can be enrolled in | At once | After `CourseCreated` reaches the enrollment service |
+| A new coupon can be used | At once | After `CouponCreated` reaches the enrollment service |
 | The same step is delivered twice | Cannot happen (one call) | Handled: inbox plus handlers that replay their stored decision |
 
 The third row is the least obvious, and it is measurable. In `bench/seat-race.js` 4 students who can pay and 4 who
@@ -134,6 +135,42 @@ commands, and the local queue hand-off to the notification module. In the micros
 trace through five processes: gateway, enrollment, catalog, enrollment, wallet, enrollment, notification, with
 RabbitMQ in between each hop. Following one enrollment is still possible, but it now needs the tracing that the
 monolith could have done without.
+
+## Cost of a change
+
+To see what the split costs while the product grows, one feature was added to both versions in the same way:
+discount coupons. `POST /api/courses/{id}/coupons` creates a code with a percentage off (1 to 99, so a price never
+drops to zero), and `POST /api/enrollments` takes an optional `couponCode`. The shared part was written once:
+`src/Contracts` (3 files, +35/−1) and 13 new contract tests (2 files, +138/−6), green against both versions.
+
+| Hand-written code, without generated migrations | Monolith | Microservices |
+|---|---|---|
+| Files changed | 6 | 9 |
+| Lines added / removed | 80 / 4 | 116 / 1 |
+| Projects touched | 1 | 3 (catalog, enrollment, shared messaging) |
+| Database migrations | 1 | 2, in two databases |
+| New message types | 0 | 1 (`CouponCreated`, with its own exchange) |
+| New copy of another service's data | 0 | 1 (`enrollment.coupons`) |
+| New tests only one version needs | 0 | 1 (a repeated `CouponCreated` leaves one copy) |
+| Deployments | 1 | 2, enrollment before catalog |
+
+The line count is close. What differs is where the lines go. In the monolith the enrollment module asks the catalog
+module for the coupon with one method call (`ICatalogModule.FindCouponPercentOffAsync`), inside the same transaction.
+The enrollment service cannot ask the catalog service while it accepts an enrollment (ADR 0003), so the coupon has to
+travel: catalog writes it and publishes `CouponCreated` through its outbox, enrollment stores it in its own copy with
+an idempotent handler. 44 of the services' 116 new lines (the message, its exchange, the handler and the copy table)
+exist only to move the data.
+
+Two consequences do not show up in a line count:
+
+- **Deployment order.** If the catalog service ships first, its `CouponCreated` messages reach an enrollment service
+  that has no handler for them, and those coupons are missing from the copy unless someone sends the messages again. The
+  enrollment service has to go first. The monolith ships as one unit.
+- **A new coupon is not usable at once.** Measured locally without load (`POST` the coupon, then enroll with it at
+  once, 30 times, twice): the first enrollment was refused with `COUPON_NOT_FOUND` in 7 and in 12 of the 30 tries; the
+  coupon worked at most 165 ms after its `201`. A new course behaves the same (first enrollment refused in 14 of 30,
+  usable after at most 250 ms; the very first message after start-up took 2.1 s). For the client a `404` is
+  ambiguous: it cannot tell "no such coupon" from "not there yet".
 
 ## Resources
 

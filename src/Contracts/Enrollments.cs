@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace TwinCourse.Contracts;
 
-public sealed record EnrollRequest(Guid StudentId, Guid CourseId);
+public sealed record EnrollRequest(Guid StudentId, Guid CourseId, string? CouponCode = null);
 
 public sealed record EnrollmentResponse(
     Guid Id,

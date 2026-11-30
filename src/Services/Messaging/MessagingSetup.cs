@@ -16,6 +16,7 @@ public static class MessagingSetup
     public const string NotificationQueue = "notification";
 
     private const string CourseCreatedExchange = "course-created";
+    private const string CouponCreatedExchange = "coupon-created";
     private const string EnrollmentConfirmedExchange = "enrollment-confirmed";
 
     public static void UseTwinCourseMessaging(this WolverineOptions options, IConfiguration configuration, string service)
@@ -36,11 +37,13 @@ public static class MessagingSetup
         options.UseRabbitMqUsingNamedConnection("rabbitmq")
             .AutoProvision()
             .DeclareExchange(CourseCreatedExchange, exchange => exchange.BindQueue(EnrollmentQueue))
+            .DeclareExchange(CouponCreatedExchange, exchange => exchange.BindQueue(EnrollmentQueue))
             .DeclareExchange(EnrollmentConfirmedExchange, exchange => exchange.BindQueue(NotificationQueue));
 
         options.ListenToRabbitQueue(service);
 
         options.PublishMessage<CourseCreated>().ToRabbitExchange(CourseCreatedExchange);
+        options.PublishMessage<CouponCreated>().ToRabbitExchange(CouponCreatedExchange);
         options.PublishMessage<EnrollmentConfirmed>().ToRabbitExchange(EnrollmentConfirmedExchange);
 
         options.PublishMessage<ReserveSeat>().ToRabbitQueue(CatalogQueue);

@@ -2,6 +2,8 @@ namespace TwinCourse.Messaging;
 
 public sealed record CourseCreated(Guid CourseId, string Title, int PriceCredits);
 
+public sealed record CouponCreated(Guid CourseId, string Code, int PercentOff);
+
 public sealed record ReserveSeat(Guid EnrollmentId, Guid CourseId);
 
 public sealed record SeatReserved(Guid EnrollmentId);

@@ -17,10 +17,38 @@ namespace TwinCourse.Monolith.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.14")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.Entity("TwinCourse.Monolith.Modules.Catalog.Internal.Coupon", b =>
+                {
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("course_id");
+
+                    b.Property<string>("Code")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("PercentOff")
+                        .HasColumnType("integer")
+                        .HasColumnName("percent_off");
+
+                    b.HasKey("CourseId", "Code")
+                        .HasName("pk_coupons");
+
+                    b.ToTable("coupons", "catalog", t =>
+                        {
+                            t.HasCheckConstraint("ck_coupons_percent_off", "percent_off BETWEEN 1 AND 99");
+                        });
+                });
 
             modelBuilder.Entity("TwinCourse.Monolith.Modules.Catalog.Internal.Course", b =>
                 {
@@ -207,6 +235,16 @@ namespace TwinCourse.Monolith.Data.Migrations
                         .HasDatabaseName("ix_transactions_student_id_id");
 
                     b.ToTable("transactions", "wallet");
+                });
+
+            modelBuilder.Entity("TwinCourse.Monolith.Modules.Catalog.Internal.Coupon", b =>
+                {
+                    b.HasOne("TwinCourse.Monolith.Modules.Catalog.Internal.Course", null)
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_coupons_course_course_id");
                 });
 #pragma warning restore 612, 618
         }

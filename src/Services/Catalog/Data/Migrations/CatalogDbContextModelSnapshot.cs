@@ -23,6 +23,34 @@ namespace TwinCourse.Catalog.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("TwinCourse.Catalog.Data.Coupon", b =>
+                {
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("course_id");
+
+                    b.Property<string>("Code")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("PercentOff")
+                        .HasColumnType("integer")
+                        .HasColumnName("percent_off");
+
+                    b.HasKey("CourseId", "Code")
+                        .HasName("pk_coupons");
+
+                    b.ToTable("coupons", "catalog", t =>
+                        {
+                            t.HasCheckConstraint("ck_coupons_percent_off", "percent_off BETWEEN 1 AND 99");
+                        });
+                });
+
             modelBuilder.Entity("TwinCourse.Catalog.Data.Course", b =>
                 {
                     b.Property<Guid>("Id")
@@ -89,6 +117,16 @@ namespace TwinCourse.Catalog.Data.Migrations
                         .HasName("pk_seat_reservations");
 
                     b.ToTable("seat_reservations", "catalog");
+                });
+
+            modelBuilder.Entity("TwinCourse.Catalog.Data.Coupon", b =>
+                {
+                    b.HasOne("TwinCourse.Catalog.Data.Course", null)
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_coupons_courses_course_id");
                 });
 #pragma warning restore 612, 618
         }

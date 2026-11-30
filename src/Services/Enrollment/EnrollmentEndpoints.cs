@@ -34,13 +34,26 @@ public static class EnrollmentEndpoints
             return Problems.NotFound(ErrorCodes.CourseNotFound, $"Course {request.CourseId} does not exist.");
         }
 
+        var price = course.PriceCredits;
+        if (request.CouponCode is not null)
+        {
+            var coupon = await db.Coupons.AsNoTracking()
+                .SingleOrDefaultAsync(c => c.CourseId == course.Id && c.Code == request.CouponCode, ct);
+            if (coupon is null)
+            {
+                return Problems.NotFound(ErrorCodes.CouponNotFound, $"Course {course.Id} has no coupon {request.CouponCode}.");
+            }
+
+            price = CouponRules.DiscountedPrice(course.PriceCredits, coupon.PercentOff);
+        }
+
         var now = clock.GetUtcNow();
         var enrollment = new Data.Enrollment
         {
             Id = Guid.CreateVersion7(now),
             StudentId = request.StudentId,
             CourseId = course.Id,
-            PriceCredits = course.PriceCredits,
+            PriceCredits = price,
             Status = EnrollmentStatus.Pending,
             CreatedAt = now,
             UpdatedAt = now

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using TwinCourse.Contracts;
 using TwinCourse.Monolith.Data;
 using TwinCourse.ServiceDefaults;
@@ -14,6 +15,7 @@ internal static class CatalogEndpoints
         courses.MapPost("/", CreateCourse);
         courses.MapGet("/", ListCourses);
         courses.MapGet("/{id:guid}", GetCourse);
+        courses.MapPost("/{id:guid}/coupons", CreateCoupon);
     }
 
     private static async Task<IResult> CreateCourse(
@@ -55,6 +57,34 @@ internal static class CatalogEndpoints
         return course is null
             ? Problems.NotFound(ErrorCodes.CourseNotFound, $"Course {id} does not exist.")
             : Results.Ok(ToResponse(course));
+    }
+
+    private static async Task<IResult> CreateCoupon(
+        Guid id, CreateCouponRequest request, MonolithDbContext db, TimeProvider clock, CancellationToken ct)
+    {
+        var errors = CouponRules.Validate(request);
+        if (errors.Count > 0)
+        {
+            return Results.ValidationProblem(errors);
+        }
+
+        if (!await db.Set<Course>().AnyAsync(c => c.Id == id, ct))
+        {
+            return Problems.NotFound(ErrorCodes.CourseNotFound, $"Course {id} does not exist.");
+        }
+
+        var coupon = new Coupon { CourseId = id, Code = request.Code, PercentOff = request.PercentOff, CreatedAt = clock.GetUtcNow() };
+        db.Set<Coupon>().Add(coupon);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            return Problems.Conflict(ErrorCodes.CouponExists, $"Course {id} already has a coupon {request.Code}.");
+        }
+
+        return Results.Created((string?)null, new CouponResponse(coupon.CourseId, coupon.Code, coupon.PercentOff));
     }
 
     private static CourseResponse ToResponse(Course course) =>

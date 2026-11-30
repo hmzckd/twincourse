@@ -20,6 +20,14 @@ public static class Api
         return (await response.Content.ReadFromJsonAsync<CourseResponse>(Json, Ct))!;
     }
 
+    public static async Task<CouponResponse> CreateCouponAsync(this HttpClient client, Guid courseId, string code, int percentOff)
+    {
+        var response = await client.PostAsJsonAsync($"/api/courses/{courseId}/coupons", new CreateCouponRequest(code, percentOff), Json, Ct);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        return (await response.Content.ReadFromJsonAsync<CouponResponse>(Json, Ct))!;
+    }
+
     public static async Task<CourseResponse> GetCourseAsync(this HttpClient client, Guid id) =>
         (await client.GetFromJsonAsync<CourseResponse>($"/api/courses/{id}", Json, Ct))!;
 
@@ -34,20 +42,20 @@ public static class Api
     public static async Task<WalletResponse> GetWalletAsync(this HttpClient client, Guid studentId) =>
         (await client.GetFromJsonAsync<WalletResponse>($"/api/students/{studentId}/wallet", Json, Ct))!;
 
-    public static async Task<EnrollmentResponse> EnrollAsync(this HttpClient client, Guid studentId, Guid courseId)
+    public static async Task<EnrollmentResponse> EnrollAsync(this HttpClient client, Guid studentId, Guid courseId, string? couponCode = null)
     {
-        var response = await client.PostEnrollmentAsync(studentId, courseId);
+        var response = await client.PostEnrollmentAsync(studentId, courseId, couponCode);
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
 
         return (await response.Content.ReadFromJsonAsync<EnrollmentResponse>(Json, Ct))!;
     }
 
-    public static async Task<HttpResponseMessage> PostEnrollmentAsync(this HttpClient client, Guid studentId, Guid courseId)
+    public static async Task<HttpResponseMessage> PostEnrollmentAsync(this HttpClient client, Guid studentId, Guid courseId, string? couponCode = null)
     {
         var deadline = DateTime.UtcNow.AddSeconds(10);
         while (true)
         {
-            var response = await client.PostAsJsonAsync("/api/enrollments", new EnrollRequest(studentId, courseId), Json, Ct);
+            var response = await client.PostAsJsonAsync("/api/enrollments", new EnrollRequest(studentId, courseId, couponCode), Json, Ct);
             if (response.StatusCode != HttpStatusCode.NotFound || DateTime.UtcNow > deadline)
             {
                 return response;
@@ -77,9 +85,9 @@ public static class Api
         }
     }
 
-    public static async Task<EnrollmentResponse> EnrollAndWaitAsync(this HttpClient client, Guid studentId, Guid courseId)
+    public static async Task<EnrollmentResponse> EnrollAndWaitAsync(this HttpClient client, Guid studentId, Guid courseId, string? couponCode = null)
     {
-        var accepted = await client.EnrollAsync(studentId, courseId);
+        var accepted = await client.EnrollAsync(studentId, courseId, couponCode);
 
         return await client.WaitUntilFinalAsync(accepted.Id);
     }
