@@ -1,12 +1,26 @@
 # Monolith vs. microservices
 
-TwinCourse is one product built twice: a modular monolith (`src/Monolith`) and five services behind a gateway
+TwinCourse is one product built twice: a modular monolith (`src/Monolith`) and four services behind a gateway
 (`src/Services`). Both expose the same HTTP API and pass the same contract tests. This document collects what is
-different between them, with the evidence for each point. Sections are added as the evidence is gathered.
+different between them, with the evidence for each point, and ends with when to choose which. Every number comes
+from a test in this repository or from the benchmark in `bench/`, measured on one 4-core machine.
+
+## In short
+
+| | Monolith | Microservices |
+|---|---|---|
+| API and contract tests | Same 41 tests, green | Same 41 tests, green |
+| Enrollment result | In the answer to the `POST` | After the saga: p50 81 ms at 25 enrollments/s |
+| Highest rate tried on 3 CPUs and 3 GB | 200/s, p95 8 ms | Kept up with 50/s (p95 570 ms), not with 100/s |
+| CPU at 40 enrollments/s | 0.49 cores | 1.62 cores |
+| Memory when idle | 131 MB | 592 MB |
+| 3 seats, 4 students who can pay, 4 who cannot | All 3 seats sold in 30 of 30 races | All 3 sold in 6 of 30 races |
+| One part stops | Everything stops | Only that part's work waits, nothing is lost |
+| Adding discount coupons | 6 files, 1 migration, 1 deployment | 9 files, 2 migrations, 1 new message, 2 deployments in order |
 
 ## Same contract
 
-`tests/Contract.Tests` holds 28 tests and one copy of the code. `TWINCOURSE_TARGET=monolith|services` picks the AppHost
+`tests/Contract.Tests` holds 41 tests and one copy of the code. `TWINCOURSE_TARGET=monolith|services` picks the AppHost
 they start, and CI runs them against both on every push (one matrix job each). None of them is skipped or written for
 only one target.
 
@@ -180,8 +194,43 @@ Two consequences do not show up in a line count:
 | Ready after `docker compose up` | 6.7 s | 28–39 s (three runs) |
 | Memory when idle | 131 MB | 592 MB |
 | Database connection pools | 2 (EF Core, Wolverine) | 8 (2 per service) |
-| Tables that exist only because of the split | 0 | 3 (`seat_reservations`, `payments`, the course copy) |
-| Message types | 1 (`EnrollmentConfirmed`, local queue) | 9 (over RabbitMQ) |
+| Tables that exist only because of the split | 0 | 4 (`seat_reservations`, `payments`, the course and coupon copies) |
+| Message types | 1 (`EnrollmentConfirmed`, local queue) | 10 (over RabbitMQ) |
 
 The services' AppHost raises PostgreSQL's `max_connections` from 100 to 300. The 50-students test hit the limit with
 the default: each service grows its own pools, and they do not shrink right away.
+
+## When to choose which
+
+For a product like this one, built by one team and running on one machine, the modular monolith is the better
+choice, and by a wide margin:
+
+- **It is cheaper to run.** The same load costs a third of the CPU and a fifth of the memory, and the monolith kept
+  up with four times the rate on the same budget.
+- **It keeps the promises users notice.** A seat and a payment succeed or fail together, a course is never shown full
+  because of a payment that is about to fail, and every answer is final.
+- **It is cheaper to change.** A feature that crosses two modules is one method call, one migration and one
+  deployment. In the services it also needs a message, a copy of the data, a handler that tolerates duplicates and a
+  deployment order.
+- **It still has boundaries.** Each module has a public part and an `Internal` part that an architecture test keeps
+  private, its own schema, and an event (`EnrollmentConfirmed`) instead of a direct call where the work can wait.
+
+The microservices pay for that cost with things the monolith cannot give at all:
+
+- **Failures stay local.** While the wallet is down, courses can be listed and enrollments are accepted; the work
+  finishes when it is back. This only holds when each service also has its own database server and the broker is
+  replicated. Here they share one PostgreSQL, which is still a single point of failure.
+- **Each part can be scaled on its own.** Near the limit the enrollment service and the gateway were using all of
+  their CPU share; a deployment could run more copies of just those two. That was not measured here: everything ran
+  on one machine.
+- **Each part can be deployed on its own**, by a team that owns it, as long as messages stay compatible and the order
+  of deployments is planned, as the coupon change showed.
+
+These benefits start to outweigh the cost when several teams work on the product and get in each other's way, when
+one part needs far more capacity than the rest, or when one part failing must not stop the others. None of that is
+true for TwinCourse, which is why the monolith is the version to run.
+
+The modular monolith also keeps the way open. The microservice version was built from it module by module: the
+contract tests stayed the same, the public interface of a module became a message, and its schema became a database.
+Starting with clear module boundaries and splitting off a part only when one of the reasons above appears is cheaper
+than starting split and living with the cost from the first day.
